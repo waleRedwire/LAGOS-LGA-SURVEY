@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Lagos LGA Reporting Dashboard</title>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body{font-family:Arial;margin:20px;background:#f3f4f6}
+h1{text-align:center}
+.tabs{text-align:center;margin-bottom:20px}
+button{padding:10px 18px;margin:5px;border:none;border-radius:6px;background:#2563eb;color:white;cursor:pointer}
+button.active{background:#111827}
+
+.cards{display:flex;gap:15px;margin-bottom:20px}
+.card{flex:1;background:white;padding:15px;border-radius:10px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,.1)}
+
+table{width:100%;border-collapse:collapse;background:white;margin-top:20px}
+th,td{padding:8px;border:1px solid #ddd;text-align:center}
+th{background:#2563eb;color:white}
+
+canvas{background:white;border-radius:10px;margin-top:15px;padding:10px}
+</style>
+</head>
+
+<body>
+
+<h1>Lagos LGA Reporting Dashboard</h1>
+
+<div class="tabs">
+<button id="b1" class="active" onclick="load('profiling')">LGA Profiling</button>
+<button id="b2" onclick="load('political')">Political Survey</button>
+</div>
+
+<div class="cards">
+<div class="card"><h3>Total Collected</h3><h2 id="c"></h2></div>
+<div class="card"><h3>Total Target</h3><h2 id="t"></h2></div>
+<div class="card"><h3>Outstanding</h3><h2 id="o"></h2></div>
+<div class="card"><h3>% Completion</h3><h2 id="p"></h2></div>
+</div>
+
+<canvas id="chart" height="110"></canvas>
+
+<table id="tbl"></table>
+
+<script>
+
+/* ================================
+   🔹 PASTE YOUR EXCEL DATA HERE
+   Replace numbers when updated
+================================ */
+
+// ===== Sheet 1: LGA Profiling =====
+const profiling = [
+{lga:"Agege",c:25,t:180,o:155},
+{lga:"Ajeromi-Ifelodun",c:68,t:180,o:112},
+{lga:"Alimosho",c:68,t:180,o:141},
+{lga:"Amuwo-Odofin",c:0,t:180,o:180},
+{lga:"Apapa",c:39,t:180,o:141},
+{lga:"Badagry",c:88,t:180,o:92},
+{lga:"Epe",c:0,t:90,o:90},
+{lga:"Eti-Osa",c:27,t:180,o:153},
+{lga:"Ibeju-Lekki",c:0,t:180,o:180},
+{lga:"Ifako-Ijaiye",c:90,t:180,o:90},
+{lga:"Ikeja",c:88,t:180,o:92},
+{lga:"Ikorodu",c:133,t:180,o:47},
+{lga:"Kosofe",c:65,t:180,o:115},
+{lga:"Lagos Island",c:42,t:180,o:115},
+{lga:"Lagos Mainland",c:0,t:180,o:180},
+{lga:"Mushin",c:80,t:180,o:100},
+{lga:"Ojo",c:46,t:180,o:134},
+{lga:"Oshodi-Isolo",c:102,t:180,o:78},
+{lga:"Shomolu",c:28,t:180,o:152},
+{lga:"Surulere",c:45,t:180,o:135}
+];
+
+// ===== Sheet 2: Political Survey =====
+const political = [
+{lga:"Agege",c:87,t:200,o:113},
+{lga:"Ajeromi-Ifelodun",c:30,t:200,o:170},
+{lga:"Alimosho",c:62,t:200,o:138},
+{lga:"Amuwo-Odofin",c:164,t:200,o:36},
+{lga:"Apapa",c:44,t:200,o:156},
+{lga:"Badagry",c:149,t:200,o:51},
+{lga:"Epe",c:100,t:100,o:0},
+{lga:"Eti-Osa",c:118,t:200,o:82},
+{lga:"Ibeju-Lekki",c:39,t:200,o:161},
+{lga:"Ifako-Ijaiye",c:118,t:200,o:82},
+{lga:"Ikeja",c:112,t:200,o:88},
+{lga:"Ikorodu",c:127,t:200,o:73},
+{lga:"Kosofe",c:76,t:200,o:124},
+{lga:"Lagos Island",c:98,t:200,o:102},
+{lga:"Lagos Mainland",c:131,t:200,o:69},
+{lga:"Mushin",c:80,t:200,o:120},
+{lga:"Ojo",c:107,t:200,o:93},
+{lga:"Oshodi-Isolo",c:117,t:200,o:83},
+{lga:"Shomolu",c:97,t:200,o:103},
+{lga:"Surulere",c:100,t:200,o:100}
+];
+
+const dataSets = {profiling, political};
+
+let chart;
+
+function load(type){
+
+b1.classList.remove('active');
+b2.classList.remove('active');
+(type==='profiling'?b1:b2).classList.add('active');
+
+const data = dataSets[type];
+
+const C=data.reduce((a,b)=>a+b.c,0);
+const T=data.reduce((a,b)=>a+b.t,0);
+const O=data.reduce((a,b)=>a+b.o,0);
+const P=T?((C/T)*100).toFixed(1):0;
+
+c.innerText=C;
+t.innerText=T;
+o.innerText=O;
+p.innerText=P+"%";
+
+let html="<tr><th>LGA</th><th>Collected</th><th>Target</th><th>Outstanding</th></tr>";
+data.forEach(r=>html+=`<tr><td>${r.lga}</td><td>${r.c}</td><td>${r.t}</td><td>${r.o}</td></tr>`);
+tbl.innerHTML=html;
+
+if(chart) chart.destroy();
+
+chart=new Chart(document.getElementById("chart"),{
+type:"bar",
+data:{
+labels:data.map(x=>x.lga),
+datasets:[
+{label:"Collected",data:data.map(x=>x.c)},
+{label:"Target",data:data.map(x=>x.t)}
+]
+}
+});
+}
+
+load('profiling');
+
+</script>
+</body>
+</html>
